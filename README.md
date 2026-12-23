@@ -153,5 +153,6 @@ ARTIST_NAME2
 ## Creating a DTA file for import
 
 The [dta_format.md](./dta_format.md) file provides a guide which allows you to grab all the
-`song.dta` files from your `USRDIR` directory in RPCS3 and automates some of the `arson-fmt` setup
-in order to make the file transfer easier.
+`song.dta` files from your `USRDIR` directories for both Rock Band 1 (`BLUS30050`) and Rock Band 3
+(`BLUS30463`) in RPCS3 and automates some of the `arson-fmt` setup in order to make the file
+transfer easier.

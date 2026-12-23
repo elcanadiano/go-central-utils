@@ -140,9 +140,13 @@ Now, let's get into each step.
 
 ### Copying song.dta files (Step 1)
 
-We need to copy the `song.dta` files found in each song pack in your `USRDIR` directory for Rock Band 3 Deluxe in RPCS3.
-These need to go into the `generator/song_merge` directory but when doing so, they need to be numbered, starting with 1.
-For example, we would then have `song 1.dta`, `song 2.dta` (woo hoo!), etc.
+EDIT: Effective 23 December 2026, we now need the emulated `dev_hdd0` directory instead of the `USRDIR` directory for
+Rock Band 3. This was because the previous version of the script only considered Rock Band 3 DLC when we should also
+consider Rock Band 1 DLC (Rock Band 2 effectively used Rock Band 1 DLC).
+
+We need to copy the `song.dta` files found in each song pack in your `USRDIR` directory for Rock Band 3 and Rock Band 1
+in RPCS3. These need to go into the `generator/song_merge` directory but when doing so, they need to be numbered,
+starting with 1. For example, we would then have `song 1.dta`, `song 2.dta` (woo hoo!), etc.
 
 To automate this, the `copy-songs-dta` script was provided in `scripts/bash` (for Linux) and `scripts/powershell` (for
 Windows). It takes in a source directory (usually your `USRDIR`) and a target directory (usually
@@ -153,17 +157,17 @@ We will assume that we `cd` into the `powershell` directory.
 
 ```PowerShell
 PS C:\Users\<YOU>\workspace\go-central-utils\scripts\powershell> cd ~\workspace\go-central-utils\scripts\powershell
-PS C:\Users\<YOU\workspace\go-central-utils\scripts\powershell> .\copy-songs-dta.ps1 <SOURCE_DIR> <TARGET_DIR>
+PS C:\Users\<YOU\workspace\go-central-utils\scripts\powershell> .\copy-songs-dta.ps1 <dev_hdd0> <TARGET_DIR>
 ```
 
-Now, how do we get that `USRDIR`? This is how.
+Now, how do we get your emulated HDD directory? This is how.
 
 First, let's open RPCS3. Under the Rock Band 3 game, right click and go to Open Folder > Open Game Data Folder.
 
 ![Open Game Data Folder](./assets/images/right_click.png)
 
-Then click on the `USRDIR`. Then click on the Address Bar which will give you an absolute path, which you can use for
-the first argument.
+Then copy up until `dev_hdd0`. The script will automatically consider the `USRDIR` for both Rock Band 1 (`BLUS30050`)
+and Rock Band 3 (`BLUS30463`) and grab the songs from there.
 
 ![Copy USRDIR](./assets/images/usrdir_copy.png)
 
@@ -176,7 +180,7 @@ The `TARGET_DIR` path, relative to the powershell directory, should just be:
 Thus, an example usage should be:
 
 ```PowerShell
-PS C:\Users\<YOU\workspace\go-central-utils\scripts\powershell> .\copy-songs-dta.ps1 D:\Emulation\storage\rpcs3\dev_hdd0\game\BLUS30463\USRDIR ..\..\..\generator\song_merge
+PS C:\Users\<YOU\workspace\go-central-utils\scripts\powershell> .\copy-songs-dta.ps1 D:\Emulation\storage\rpcs3\dev_hdd0 ..\..\..\generator\song_merge
 ```
 
 PowerShell users will likely have a restriction for running this in the first place, as by default, users cannot run
