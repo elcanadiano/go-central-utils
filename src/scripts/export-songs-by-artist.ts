@@ -1,6 +1,6 @@
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { extractDtaSongs, parseDta } from "../lib/parseDta.js";
+import { extractDtaNameArtist, parseDta } from "../lib/parseDta.js";
 
 type OutputFormat = "csv" | "tsv";
 
@@ -13,7 +13,7 @@ const SONGS_DTA_PATTERN = /^songs (\d+)\.dta$/;
 
 function usage(): never {
   console.error(
-    "Usage: pnpm export:songs-by-artist <songs_dir> <target_file> [--csv|--tsv]",
+    "Usage: pnpm export:songs-by-artist <songs_dir> <target_file> [--csv|--tsv] [--rb3-song-path <rb3_songs.dta>]",
   );
   process.exit(1);
 }
@@ -22,6 +22,7 @@ function parseArgs(argv: string[]): {
   songsDir: string;
   targetFile: string;
   format: OutputFormat;
+  rb3SongPath: string | undefined;
 } {
   const csv = argv.includes("--csv");
   const tsv = argv.includes("--tsv");
@@ -30,11 +31,31 @@ function parseArgs(argv: string[]): {
     process.exit(1);
   }
 
-  const positional = argv.filter((arg) => !arg.startsWith("-"));
-  const unknownFlags = argv.filter(
-    (arg) => arg.startsWith("-") && arg !== "--csv" && arg !== "--tsv",
-  );
-  if (unknownFlags.length > 0 || positional.length !== 2) {
+  let rb3SongPath: string | undefined;
+  const positional: string[] = [];
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i]!;
+    if (arg === "--csv" || arg === "--tsv") {
+      continue;
+    }
+    if (arg === "--rb3-song-path") {
+      const value = argv[i + 1];
+      if (value == null || value.startsWith("-")) {
+        console.error("--rb3-song-path requires a file path.");
+        process.exit(1);
+      }
+      rb3SongPath = value;
+      i += 1;
+      continue;
+    }
+    if (arg.startsWith("-")) {
+      usage();
+    }
+    positional.push(arg);
+  }
+
+  if (positional.length !== 2) {
     usage();
   }
 
@@ -42,6 +63,7 @@ function parseArgs(argv: string[]): {
     songsDir: positional[0]!,
     targetFile: positional[1]!,
     format: tsv ? "tsv" : "csv",
+    rb3SongPath,
   };
 }
 
@@ -78,20 +100,19 @@ async function listSongDtaFiles(songsDir: string): Promise<string[]> {
     });
 }
 
+async function collectSongsFromFile(filePath: string): Promise<SongEntry[]> {
+  const raw = await readFile(filePath, "utf8");
+  return extractDtaNameArtist(parseDta(raw)).map((song) => ({
+    name: song.name ?? "",
+    artist: song.artist ?? "",
+  }));
+}
+
 async function collectSongs(songsDir: string, files: string[]): Promise<SongEntry[]> {
   const songs: SongEntry[] = [];
 
   for (const fileName of files) {
-    const filePath = path.join(songsDir, fileName);
-    const raw = await readFile(filePath, "utf8");
-    const extracted = extractDtaSongs(parseDta(raw));
-
-    for (const song of extracted) {
-      songs.push({
-        name: song.name ?? "",
-        artist: song.artist ?? "",
-      });
-    }
+    songs.push(...(await collectSongsFromFile(path.join(songsDir, fileName))));
   }
 
   return songs;
@@ -134,6 +155,7 @@ async function exportSongsByArtist(
   songsDir: string,
   targetFile: string,
   format: OutputFormat,
+  rb3SongPath: string | undefined,
 ): Promise<void> {
   const absoluteSongsDir = path.resolve(songsDir);
   const absoluteTargetFile = path.resolve(targetFile);
@@ -158,14 +180,37 @@ async function exportSongsByArtist(
   }
 
   const songs = await collectSongs(absoluteSongsDir, files);
+
+  if (rb3SongPath != null) {
+    const absoluteRb3SongPath = path.resolve(rb3SongPath);
+    let rb3Stat;
+    try {
+      rb3Stat = await stat(absoluteRb3SongPath);
+    } catch {
+      console.error(`RB3 song file does not exist: ${absoluteRb3SongPath}`);
+      process.exit(1);
+    }
+    if (!rb3Stat.isFile()) {
+      console.error(`RB3 song path is not a file: ${absoluteRb3SongPath}`);
+      process.exit(1);
+    }
+    songs.push(...(await collectSongsFromFile(absoluteRb3SongPath)));
+  }
+
   const groups = groupByArtist(songs);
   await writeFile(absoluteTargetFile, renderGroupedList(groups, format), "utf8");
 
+  const sourceLabel =
+    rb3SongPath == null
+      ? `${files.length} file(s)`
+      : `${files.length} file(s) plus ${path.resolve(rb3SongPath)}`;
   console.log(
-    `Wrote ${songs.length} song(s) from ${files.length} file(s) ` +
+    `Wrote ${songs.length} song(s) from ${sourceLabel} ` +
       `across ${groups.length} artist(s) to ${absoluteTargetFile} (${format}).`,
   );
 }
 
-const { songsDir, targetFile, format } = parseArgs(process.argv.slice(2));
-await exportSongsByArtist(songsDir, targetFile, format);
+const { songsDir, targetFile, format, rb3SongPath } = parseArgs(
+  process.argv.slice(2),
+);
+await exportSongsByArtist(songsDir, targetFile, format, rb3SongPath);
