@@ -123,6 +123,33 @@ on existing rows and prompts for confirmation unless you pass `-y` / `--yes`.
 GoCentralScores supports searching on a song ID. As a result, this is an option just to add songs
 without metadata.
 
+## Export Scripts
+
+### `export:songs-by-artist`
+
+```bash
+pnpm export:songs-by-artist path/to/song_merge path/to/songs-by-artist.csv
+pnpm export:songs-by-artist path/to/song_merge path/to/songs-by-artist.csv --csv
+pnpm export:songs-by-artist path/to/song_merge path/to/songs-by-artist.tsv --tsv
+```
+
+Reads the numbered `songs N.dta` files in a `song_merge` directory, groups every song by artist,
+and writes a CSV or TSV list. This expects the files already copied and formatted to UTF-8, as
+described in [dta_format.md](./dta_format.md). Duplicate song entries are kept. `--csv` is the
+default; pass `--tsv` for tab-separated output. `--csv` and `--tsv` cannot be used together.
+
+CSV output looks like:
+
+```
+ARTIST_NAME
+,SONG_1
+,SONG_2
+
+ARTIST_NAME2
+,SONG_1
+,SONG_2
+```
+
 ## Creating a DTA file for import
 
 The [dta_format.md](./dta_format.md) file provides a guide which allows you to grab all the
