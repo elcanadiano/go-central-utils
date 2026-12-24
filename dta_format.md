@@ -2,8 +2,8 @@
 
 This provides the instructions in order to create a `song_map2.dta` file, which is what GoCentralUtils can use in order
 to import songs into the database for [GoCentralScores](https://github.com/elcanadiano/go-central-scores). This
-repository houses some, but not all, of the necessary steps for a user to take the `songs.dta` files from their `USRDIR`
-directory in RPCS3, merges them, and outputs the master song map file.
+repository houses some, but not all, of the necessary steps for a user to take the `songs.dta` files from their Rock
+Band 1 and Rock Band 3 `USRDIR` directories in RPCS3, merges them, and outputs the master song map file.
 
 ## Prerequisites/Setup
 
@@ -130,7 +130,7 @@ We should now have the following directories in our `workspace` directory. If yo
 There are effectively five steps we need in order to create the `song_map2.dta`. Previously, the first two steps were
 tedious but two scripts in this repository aims to make those two steps much easier.
 
-1. Copy the `song.dta` files from your packages from RPCS3 for Rock Band 3 Deluxe to `generator/song_merge` directory
+1. Copy the `song.dta` files from your Rock Band 1 and Rock Band 3 packages in RPCS3 to `generator/song_merge` directory
 2. Use `arson-fmt` and the `utf-8.py` scripts on each `song.dta` file
 3. Run `arson-run` on `step1.dta` in `generator` to merge the formatted `song.dta` files into one large file
 4. Run `arson-run` on `step2.dta` to update song updates from Rock Band 3 Deluxe are added
@@ -140,30 +140,31 @@ Now, let's get into each step.
 
 ### Copying song.dta files (Step 1)
 
-We need to copy the `song.dta` files found in each song pack in your `USRDIR` directory for Rock Band 3 Deluxe in RPCS3.
-These need to go into the `generator/song_merge` directory but when doing so, they need to be numbered, starting with 1.
-For example, we would then have `song 1.dta`, `song 2.dta` (woo hoo!), etc.
+We need to copy the `song.dta` files found in each song pack in the Rock Band 1 and Rock Band 3 `USRDIR` directories in
+RPCS3. Rock Band 2 DLC lives with Rock Band 1 DLC, so both libraries are required. These need to go into the
+`generator/song_merge` directory but when doing so, they need to be numbered, starting with 1. For example, we would
+then have `song 1.dta`, `song 2.dta` (woo hoo!), etc.
 
 To automate this, the `copy-songs-dta` script was provided in `scripts/bash` (for Linux) and `scripts/powershell` (for
-Windows). It takes in a source directory (usually your `USRDIR`) and a target directory (usually
-`generator/song_merge`). It will iterate through each directory within `USRDIR` and when it finds a `song.dta` file, it
-will copy the file to the target directory.
+Windows). It takes in your RPCS3 `dev_hdd0` directory and a target directory (usually `generator/song_merge`). It looks
+for `game/BLUS30050/USRDIR` and `game/BLUS30463/USRDIR`, iterates through each pack directory, and copies any
+`songs.dta` file it finds. One of those USRDIR folders is enough if the other game is not installed.
 
 We will assume that we `cd` into the `powershell` directory.
 
 ```PowerShell
 PS C:\Users\<YOU>\workspace\go-central-utils\scripts\powershell> cd ~\workspace\go-central-utils\scripts\powershell
-PS C:\Users\<YOU\workspace\go-central-utils\scripts\powershell> .\copy-songs-dta.ps1 <SOURCE_DIR> <TARGET_DIR>
+PS C:\Users\<YOU\workspace\go-central-utils\scripts\powershell> .\copy-songs-dta.ps1 <dev_hdd0> <TARGET_DIR>
 ```
 
-Now, how do we get that `USRDIR`? This is how.
+Now, how do we get your emulated HDD directory? This is how.
 
 First, let's open RPCS3. Under the Rock Band 3 game, right click and go to Open Folder > Open Game Data Folder.
 
 ![Open Game Data Folder](./assets/images/right_click.png)
 
-Then click on the `USRDIR`. Then click on the Address Bar which will give you an absolute path, which you can use for
-the first argument.
+Then copy up until `dev_hdd0`. The script will automatically consider the `USRDIR` for both Rock Band 1 (`BLUS30050`)
+and Rock Band 3 (`BLUS30463`) and grab the songs from there.
 
 ![Copy USRDIR](./assets/images/usrdir_copy.png)
 
@@ -176,7 +177,7 @@ The `TARGET_DIR` path, relative to the powershell directory, should just be:
 Thus, an example usage should be:
 
 ```PowerShell
-PS C:\Users\<YOU\workspace\go-central-utils\scripts\powershell> .\copy-songs-dta.ps1 D:\Emulation\storage\rpcs3\dev_hdd0\game\BLUS30463\USRDIR ..\..\..\generator\song_merge
+PS C:\Users\<YOU\workspace\go-central-utils\scripts\powershell> .\copy-songs-dta.ps1 D:\Emulation\storage\rpcs3\dev_hdd0 ..\..\..\generator\song_merge
 ```
 
 PowerShell users will likely have a restriction for running this in the first place, as by default, users cannot run
@@ -225,8 +226,8 @@ Consider this code snippet:
 }
 ```
 
-The 67 in the example needs to be updated to the highest number of your song list + 1. For example, if there are 27
-`song.dta` files in `generator/song_merge`, change the number to 28 and save the file. Then you can run the `arson-run`
+The 67 in the example needs to be updated to the highest number of your song list + 1. For example, if there are 55
+`song.dta` files in `generator/song_merge`, change the number to 56 and save the file. Then you can run the `arson-run`
 files.
 
 ```bash

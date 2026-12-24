@@ -1,22 +1,23 @@
 #!/usr/bin/env bash
-# Collect songs.dta files from each source subdirectory into numbered copies
-# in the target directory (songs 1.dta, songs 2.dta, ...).
+# Collect songs.dta files from Rock Band 1 and Rock Band 3 USRDIR pack
+# folders under an RPCS3 dev_hdd0 directory into numbered copies in the
+# target directory (songs 1.dta, songs 2.dta, ...).
 #
-# Usage: scripts/bash/copy-songs-dta.sh <source-dir> <target-dir>
+# Usage: scripts/bash/copy-songs-dta.sh <dev_hdd0> <target-dir>
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 <source-dir> <target-dir>" >&2
+  echo "Usage: $0 <dev_hdd0> <target-dir>" >&2
   exit 1
 }
 
 [[ $# -eq 2 ]] || usage
 
-source_dir=$1
+dev_hdd0=$1
 target_dir=$2
 
-if [[ ! -d "$source_dir" ]]; then
-  echo "Source directory does not exist: $source_dir" >&2
+if [[ ! -d "$dev_hdd0" ]]; then
+  echo "dev_hdd0 directory does not exist: $dev_hdd0" >&2
   exit 1
 fi
 
@@ -25,8 +26,25 @@ if [[ ! -d "$target_dir" ]]; then
   exit 1
 fi
 
-source_dir=$(cd -- "$source_dir" && pwd)
+dev_hdd0=$(cd -- "$dev_hdd0" && pwd)
 target_dir=$(cd -- "$target_dir" && pwd)
+
+game_ids=(BLUS30050 BLUS30463)
+usrdirs=()
+for game_id in "${game_ids[@]}"; do
+  usrdir=$dev_hdd0/game/$game_id/USRDIR
+  if [[ -d "$usrdir" ]]; then
+    usrdirs+=("$usrdir")
+    echo "Found USRDIR: $usrdir"
+  else
+    echo "USRDIR not found, skipping: $usrdir"
+  fi
+done
+
+if ((${#usrdirs[@]} == 0)); then
+  echo "No Rock Band USRDIR found under $dev_hdd0/game (looked for BLUS30050 and BLUS30463)." >&2
+  exit 1
+fi
 
 existing=()
 shopt -s nullglob
@@ -58,27 +76,31 @@ count=0
 copied=0
 skipped=0
 
-while IFS= read -r -d '' dir; do
-  songs_dir=$dir/songs
-  songs_dta=$songs_dir/songs.dta
+for usrdir in "${usrdirs[@]}"; do
+  game_id=$(basename -- "$(dirname -- "$usrdir")")
+  while IFS= read -r -d '' dir; do
+    songs_dir=$dir/songs
+    songs_dta=$songs_dir/songs.dta
+    pack_name=$(basename -- "$dir")
 
-  if [[ ! -d "$songs_dir" ]]; then
-    skipped=$((skipped + 1))
-    continue
-  fi
+    if [[ ! -d "$songs_dir" ]]; then
+      skipped=$((skipped + 1))
+      continue
+    fi
 
-  if [[ ! -f "$songs_dta" ]]; then
-    echo "Skipping $(basename -- "$dir"): songs/ exists but songs.dta is missing."
-    skipped=$((skipped + 1))
-    continue
-  fi
+    if [[ ! -f "$songs_dta" ]]; then
+      echo "Skipping $game_id/$pack_name: songs/ exists but songs.dta is missing."
+      skipped=$((skipped + 1))
+      continue
+    fi
 
-  count=$((count + 1))
-  dest=$target_dir/songs\ $count.dta
-  cp -- "$songs_dta" "$dest"
-  echo "Copied $(basename -- "$dir")/songs/songs.dta -> songs $count.dta"
-  copied=$((copied + 1))
-done < <(find "$source_dir" -mindepth 1 -maxdepth 1 -type d -print0 | LC_ALL=C sort -z)
+    count=$((count + 1))
+    dest=$target_dir/songs\ $count.dta
+    cp -- "$songs_dta" "$dest"
+    echo "Copied $game_id/$pack_name/songs/songs.dta -> songs $count.dta"
+    copied=$((copied + 1))
+  done < <(find "$usrdir" -mindepth 1 -maxdepth 1 -type d -print0 | LC_ALL=C sort -z)
+done
 
 echo
 echo "Done. Copied $copied file(s), skipped $skipped directories."
