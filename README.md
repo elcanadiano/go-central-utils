@@ -131,12 +131,17 @@ without metadata.
 pnpm export:songs-by-artist path/to/song_merge path/to/songs-by-artist.csv
 pnpm export:songs-by-artist path/to/song_merge path/to/songs-by-artist.csv --csv
 pnpm export:songs-by-artist path/to/song_merge path/to/songs-by-artist.tsv --tsv
+pnpm export:songs-by-artist path/to/song_merge path/to/songs-by-artist.csv --rb3-song-path path/to/rb3_songs.dta
 ```
 
 Reads the numbered `songs N.dta` files in a `song_merge` directory, groups every song by artist,
 and writes a CSV or TSV list. This expects the files already copied and formatted to UTF-8, as
-described in [dta_format.md](./dta_format.md). Duplicate song entries are kept. `--csv` is the
+described in [dta_format.md](./dta_format.md). Songs without a `song_id` are still included,
+because this export only needs names and artists. Duplicate song entries are kept. `--csv` is the
 default; pass `--tsv` for tab-separated output. `--csv` and `--tsv` cannot be used together.
+
+Pass `--rb3-song-path` to also include Rock Band 3 on-disc songs from `rb3_songs.dta`, usually
+`generator/song_updates/rb3_songs.dta`.
 
 CSV output looks like:
 
