@@ -1,6 +1,7 @@
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { extractDtaNameArtist, parseDta } from "../lib/parseDta.js";
+import { toSortTitle } from "../lib/toSortTitle.js";
 
 type OutputFormat = "csv" | "tsv";
 
@@ -13,7 +14,7 @@ const SONGS_DTA_PATTERN = /^songs (\d+)\.dta$/;
 
 function usage(): never {
   console.error(
-    "Usage: pnpm export:songs-by-artist <songs_dir> <target_file> [--csv|--tsv] [--rb3-song-path <rb3_songs.dta>]",
+    "Usage: pnpm export:songs-by-artist <songs_dir> <target_file> [--csv|--tsv] [--rb3-song-path <rb3_songs.dta>] [--sortTitle]",
   );
   process.exit(1);
 }
@@ -23,9 +24,11 @@ function parseArgs(argv: string[]): {
   targetFile: string;
   format: OutputFormat;
   rb3SongPath: string | undefined;
+  sortTitle: boolean;
 } {
   const csv = argv.includes("--csv");
   const tsv = argv.includes("--tsv");
+  const sortTitle = argv.includes("--sortTitle");
   if (csv && tsv) {
     console.error("Pass only one of --csv or --tsv.");
     process.exit(1);
@@ -36,7 +39,7 @@ function parseArgs(argv: string[]): {
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]!;
-    if (arg === "--csv" || arg === "--tsv") {
+    if (arg === "--csv" || arg === "--tsv" || arg === "--sortTitle") {
       continue;
     }
     if (arg === "--rb3-song-path") {
@@ -64,6 +67,7 @@ function parseArgs(argv: string[]): {
     targetFile: positional[1]!,
     format: tsv ? "tsv" : "csv",
     rb3SongPath,
+    sortTitle,
   };
 }
 
@@ -140,6 +144,13 @@ function mergeExactArtistTitles(songs: SongEntry[]): {
   };
 }
 
+function applySortTitles(songs: SongEntry[]): SongEntry[] {
+  return songs.map((song) => ({
+    name: toSortTitle(song.name),
+    artist: toSortTitle(song.artist),
+  }));
+}
+
 function groupByArtist(songs: SongEntry[]): Array<[string, string[]]> {
   const groups = new Map<string, string[]>();
 
@@ -178,6 +189,7 @@ async function exportSongsByArtist(
   targetFile: string,
   format: OutputFormat,
   rb3SongPath: string | undefined,
+  sortTitle: boolean,
 ): Promise<void> {
   const absoluteSongsDir = path.resolve(songsDir);
   const absoluteTargetFile = path.resolve(targetFile);
@@ -221,7 +233,8 @@ async function exportSongsByArtist(
 
   const collectedCount = songs.length;
   const { songs: uniqueSongs, collapsed } = mergeExactArtistTitles(songs);
-  const groups = groupByArtist(uniqueSongs);
+  const titledSongs = sortTitle ? applySortTitles(uniqueSongs) : uniqueSongs;
+  const groups = groupByArtist(titledSongs);
   await writeFile(absoluteTargetFile, renderGroupedList(groups, format), "utf8");
 
   const sourceLabel =
@@ -233,13 +246,13 @@ async function exportSongsByArtist(
       ? ""
       : ` Collapsed ${collapsed} duplicate artist/title row(s) from ${collectedCount} collected song(s).`;
   console.log(
-    `Wrote ${uniqueSongs.length} song(s) from ${sourceLabel} ` +
+    `Wrote ${titledSongs.length} song(s) from ${sourceLabel} ` +
       `across ${groups.length} artist(s) to ${absoluteTargetFile} (${format}).` +
       collapsedLabel,
   );
 }
 
-const { songsDir, targetFile, format, rb3SongPath } = parseArgs(
+const { songsDir, targetFile, format, rb3SongPath, sortTitle } = parseArgs(
   process.argv.slice(2),
 );
-await exportSongsByArtist(songsDir, targetFile, format, rb3SongPath);
+await exportSongsByArtist(songsDir, targetFile, format, rb3SongPath, sortTitle);

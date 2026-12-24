@@ -132,6 +132,7 @@ pnpm export:songs-by-artist path/to/song_merge path/to/songs-by-artist.csv
 pnpm export:songs-by-artist path/to/song_merge path/to/songs-by-artist.csv --csv
 pnpm export:songs-by-artist path/to/song_merge path/to/songs-by-artist.tsv --tsv
 pnpm export:songs-by-artist path/to/song_merge path/to/songs-by-artist.csv --rb3-song-path path/to/rb3_songs.dta
+pnpm export:songs-by-artist path/to/song_merge path/to/songs-by-artist.csv --sortTitle
 ```
 
 Reads the numbered `songs N.dta` files in a `song_merge` directory, groups every song by artist,
@@ -144,6 +145,10 @@ tab-separated output. `--csv` and `--tsv` cannot be used together.
 
 Pass `--rb3-song-path` to also include Rock Band 3 on-disc songs from `rb3_songs.dta`, usually
 `generator/song_updates/rb3_songs.dta`.
+
+Pass `--sortTitle` to rewrite artist and song titles with the same leading-article rule used for
+`artist2` and `name2`. For example, `The Beatles` becomes `Beatles, The`, and the rewritten names
+are used for grouping and sorting.
 
 CSV output looks like:
 
