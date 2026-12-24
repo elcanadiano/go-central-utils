@@ -118,6 +118,28 @@ async function collectSongs(songsDir: string, files: string[]): Promise<SongEntr
   return songs;
 }
 
+function mergeExactArtistTitles(songs: SongEntry[]): {
+  songs: SongEntry[];
+  collapsed: number;
+} {
+  const seen = new Set<string>();
+  const merged: SongEntry[] = [];
+
+  for (const song of songs) {
+    const key = `${song.artist}\0${song.name}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    merged.push(song);
+  }
+
+  return {
+    songs: merged,
+    collapsed: songs.length - merged.length,
+  };
+}
+
 function groupByArtist(songs: SongEntry[]): Array<[string, string[]]> {
   const groups = new Map<string, string[]>();
 
@@ -197,16 +219,23 @@ async function exportSongsByArtist(
     songs.push(...(await collectSongsFromFile(absoluteRb3SongPath)));
   }
 
-  const groups = groupByArtist(songs);
+  const collectedCount = songs.length;
+  const { songs: uniqueSongs, collapsed } = mergeExactArtistTitles(songs);
+  const groups = groupByArtist(uniqueSongs);
   await writeFile(absoluteTargetFile, renderGroupedList(groups, format), "utf8");
 
   const sourceLabel =
     rb3SongPath == null
       ? `${files.length} file(s)`
       : `${files.length} file(s) plus ${path.resolve(rb3SongPath)}`;
+  const collapsedLabel =
+    collapsed === 0
+      ? ""
+      : ` Collapsed ${collapsed} duplicate artist/title row(s) from ${collectedCount} collected song(s).`;
   console.log(
-    `Wrote ${songs.length} song(s) from ${sourceLabel} ` +
-      `across ${groups.length} artist(s) to ${absoluteTargetFile} (${format}).`,
+    `Wrote ${uniqueSongs.length} song(s) from ${sourceLabel} ` +
+      `across ${groups.length} artist(s) to ${absoluteTargetFile} (${format}).` +
+      collapsedLabel,
   );
 }
 
