@@ -143,6 +143,12 @@ export type DtaSongFields = {
   genre: string | null;
 };
 
+export type DtaSongNameArtist = {
+  songId: string;
+  name: string | null;
+  artist: string | null;
+};
+
 function isList(value: DtaValue): value is DtaValue[] {
   return Array.isArray(value);
 }
@@ -202,6 +208,36 @@ export function extractDtaSongs(values: DtaValue[]): DtaSongFields[] {
       album: asString(fieldValue(value, "album_name")),
       genre: asString(fieldValue(value, "genre")),
     });
+  }
+
+  return songs;
+}
+
+/**
+ * Extract song name and artist from top-level DTA entries.
+ * Unlike extractDtaSongs, this does not require a numeric song_id.
+ * Missing IDs are left untouched; later DTA merges fill those in.
+ */
+export function extractDtaNameArtist(values: DtaValue[]): DtaSongNameArtist[] {
+  const songs: DtaSongNameArtist[] = [];
+
+  for (const value of values) {
+    if (!isList(value) || value.length === 0) {
+      continue;
+    }
+
+    const songId = asString(value[0]);
+    if (songId == null) {
+      continue;
+    }
+
+    const name = asString(fieldValue(value, "name"));
+    const artist = asString(fieldValue(value, "artist"));
+    if (name == null && artist == null) {
+      continue;
+    }
+
+    songs.push({ songId, name, artist });
   }
 
   return songs;
